@@ -1,10 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-# Main setup script
-# Uses login.sh to authenticate, clones/updates setup repo, and runs distro-specific setup
+# Setup script
+# Clones/updates the private setup repo and runs its install.sh
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EXPECTED_USER="carlo9890"
 SETUP_REPO="https://github.com/carlo9890/setup"
 SETUP_DIR="$HOME/setup"
@@ -12,20 +11,14 @@ SETUP_DIR="$HOME/setup"
 # Check if gh is installed
 if ! command -v gh &> /dev/null; then
     echo "ERROR: GitHub CLI (gh) is not installed."
-    echo "Please run the appropriate init script for your distro first:"
-    echo "    ./init-debian.sh  (for Debian/Ubuntu)"
-    echo "    ./init-arch.sh    (for Arch Linux)"
-    echo "    ./init-fedora.sh  (for Fedora)"
+    echo "Please run init.sh first."
     exit 1
 fi
 
-# Run login.sh to authenticate with GitHub using pass
-echo "==> Running login.sh to authenticate with GitHub..."
-if [[ -f "$SCRIPT_DIR/login.sh" ]]; then
-    bash "$SCRIPT_DIR/login.sh"
-else
-    echo "ERROR: login.sh not found at $SCRIPT_DIR/login.sh"
-    echo "Please ensure login.sh is in the same directory as setup.sh"
+# Check if user is logged in with gh
+if ! gh auth status &> /dev/null; then
+    echo "ERROR: You are not logged in to GitHub CLI."
+    echo "Please run login.sh first."
     exit 1
 fi
 
@@ -57,5 +50,5 @@ if [[ ! -f "$INSTALL_SCRIPT" ]]; then
     exit 1
 fi
 
-echo "==> Running install.sh..."
+echo "==> Running install.sh from setup repository..."
 bash "$INSTALL_SCRIPT"

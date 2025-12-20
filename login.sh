@@ -11,6 +11,7 @@ set -euo pipefail
 
 GITHUB_USER="carlo9890"
 PASS_ENTRY="github/$GITHUB_USER"
+REQUIRED_GPG_KEY="9E8A8665CCEA08DDDF0BDB2959D3E4D4A1FED0A4"
 
 echo "==> GitHub Login Script"
 echo "    This script retrieves GitHub credentials from pass and logs in via gh CLI"
@@ -33,14 +34,18 @@ if ! command -v gh &> /dev/null; then
     exit 1
 fi
 
-# Check if GPG key is available
-if ! gpg --list-secret-keys &> /dev/null; then
-    echo "ERROR: No GPG secret keys found."
-    echo "Please import your GPG private key first:"
+# Check if the required GPG key is available
+if ! gpg --list-secret-keys "$REQUIRED_GPG_KEY" &> /dev/null; then
+    echo "ERROR: Required GPG key not found: $REQUIRED_GPG_KEY"
+    echo ""
+    echo "Please import the GPG private key first:"
     echo "    gpg --import /path/to/your/private-key.asc"
     echo ""
     echo "If your key is on a USB stick, mount it and run:"
     echo "    gpg --import /mnt/usb/private-key.asc"
+    echo ""
+    echo "Available secret keys:"
+    gpg --list-secret-keys --keyid-format LONG 2>/dev/null || echo "    (none)"
     exit 1
 fi
 

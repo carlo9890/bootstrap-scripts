@@ -12,6 +12,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../.env"
 
+# Use local pass-store from this repository
+export PASSWORD_STORE_DIR="$SCRIPT_DIR/../pass-store"
+
 PASS_ENTRY="github/$GITHUB_USER"
 
 echo "==> GitHub Login Script"
@@ -39,11 +42,9 @@ fi
 if ! gpg --list-secret-keys "$GPG_KEY_ID" &> /dev/null; then
     echo "ERROR: Required GPG key not found: $GPG_KEY_ID"
     echo ""
-    echo "Please import the GPG private key first:"
-    echo "    gpg --import /path/to/your/private-key.asc"
-    echo ""
-    echo "If your key is on a USB stick, mount it and run:"
-    echo "    gpg --import /mnt/usb/private-key.asc"
+    echo "Please import the GPG private key first using the import-key.sh script:"
+    echo "    ./import-key.sh /mnt/usb              # From USB stick"
+    echo "    ./import-key.sh user@server:/path     # From remote server"
     echo ""
     echo "Available secret keys:"
     gpg --list-secret-keys --keyid-format LONG 2>/dev/null || echo "    (none)"
@@ -51,10 +52,8 @@ if ! gpg --list-secret-keys "$GPG_KEY_ID" &> /dev/null; then
 fi
 
 # Check if password store exists
-if [[ ! -d "$HOME/.password-store" ]]; then
-    echo "ERROR: Password store not found at $HOME/.password-store"
-    echo "Please clone or copy your password store first:"
-    echo "    git clone <your-password-store-repo> $HOME/.password-store"
+if [[ ! -d "$PASSWORD_STORE_DIR" ]]; then
+    echo "ERROR: Password store not found at $PASSWORD_STORE_DIR"
     exit 1
 fi
 

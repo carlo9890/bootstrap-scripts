@@ -2,8 +2,9 @@
 set -euo pipefail
 
 # Main setup script
-# Verifies GitHub login, clones/updates setup repo, and runs distro-specific setup
+# Uses login.sh to authenticate, clones/updates setup repo, and runs distro-specific setup
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EXPECTED_USER="carlo9890"
 SETUP_REPO="https://github.com/carlo9890/setup"
 SETUP_DIR="$HOME/setup"
@@ -18,10 +19,13 @@ if ! command -v gh &> /dev/null; then
     exit 1
 fi
 
-# Check if user is logged in with gh
-if ! gh auth status &> /dev/null; then
-    echo "ERROR: You are not logged in to GitHub CLI."
-    echo "Please run: gh auth login"
+# Run login.sh to authenticate with GitHub using pass
+echo "==> Running login.sh to authenticate with GitHub..."
+if [[ -f "$SCRIPT_DIR/login.sh" ]]; then
+    bash "$SCRIPT_DIR/login.sh"
+else
+    echo "ERROR: login.sh not found at $SCRIPT_DIR/login.sh"
+    echo "Please ensure login.sh is in the same directory as setup.sh"
     exit 1
 fi
 
@@ -29,7 +33,6 @@ fi
 LOGGED_USER=$(gh api user --jq '.login')
 if [[ "$LOGGED_USER" != "$EXPECTED_USER" ]]; then
     echo "ERROR: You are logged in as '$LOGGED_USER', but expected '$EXPECTED_USER'."
-    echo "Please run: gh auth logout && gh auth login"
     exit 1
 fi
 

@@ -11,7 +11,9 @@ echo "==> Installing base packages..."
 sudo pacman -S --noconfirm --needed \
     git \
     openssh \
-    github-cli
+    github-cli \
+    pass \
+    gnupg
 
 if command -v google-chrome-stable &> /dev/null; then
     echo "==> Google Chrome is already installed, skipping..."
@@ -37,4 +39,6 @@ echo "==> Done! Installed packages:"
 echo "    - git"
 echo "    - openssh"
 echo "    - github-cli"
+echo "    - pass"
+echo "    - gnupg"
 echo "    - google-chrome"

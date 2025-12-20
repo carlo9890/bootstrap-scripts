@@ -11,7 +11,9 @@ echo "==> Installing base packages..."
 sudo dnf install -y \
     git \
     openssh-server \
-    gh
+    gh \
+    pass \
+    gnupg2
 
 if command -v google-chrome-stable &> /dev/null; then
     echo "==> Google Chrome is already installed, skipping..."
@@ -28,4 +30,6 @@ echo "==> Done! Installed packages:"
 echo "    - git"
 echo "    - openssh-server"
 echo "    - gh"
+echo "    - pass"
+echo "    - gnupg2"
 echo "    - google-chrome-stable"

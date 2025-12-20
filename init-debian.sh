@@ -10,7 +10,9 @@ sudo apt-get update
 echo "==> Installing base packages..."
 sudo apt-get install -y \
     git \
-    openssh-server
+    openssh-server \
+    pass \
+    gnupg
 
 if command -v gh &> /dev/null; then
     echo "==> GitHub CLI is already installed, skipping..."
@@ -42,5 +44,7 @@ fi
 echo "==> Done! Installed packages:"
 echo "    - git"
 echo "    - openssh-server"
+echo "    - pass"
+echo "    - gnupg"
 echo "    - gh"
 echo "    - google-chrome-stable"

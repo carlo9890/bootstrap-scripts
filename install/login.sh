@@ -7,11 +7,12 @@ set -euo pipefail
 # Prerequisites:
 # - pass and gnupg must be installed (run init-*.sh first)
 # - GPG private key must be available (e.g., from USB stick)
-# - Password store must be initialized with github/carlo9890 entry
+# - Password store must be initialized with github/$GITHUB_USER entry
 
-GITHUB_USER="carlo9890"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../.env"
+
 PASS_ENTRY="github/$GITHUB_USER"
-REQUIRED_GPG_KEY="9E8A8665CCEA08DDDF0BDB2959D3E4D4A1FED0A4"
 
 echo "==> GitHub Login Script"
 echo "    This script retrieves GitHub credentials from pass and logs in via gh CLI"
@@ -35,8 +36,8 @@ if ! command -v gh &> /dev/null; then
 fi
 
 # Check if the required GPG key is available
-if ! gpg --list-secret-keys "$REQUIRED_GPG_KEY" &> /dev/null; then
-    echo "ERROR: Required GPG key not found: $REQUIRED_GPG_KEY"
+if ! gpg --list-secret-keys "$GPG_KEY_ID" &> /dev/null; then
+    echo "ERROR: Required GPG key not found: $GPG_KEY_ID"
     echo ""
     echo "Please import the GPG private key first:"
     echo "    gpg --import /path/to/your/private-key.asc"

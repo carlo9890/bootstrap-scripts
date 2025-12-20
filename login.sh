@@ -69,17 +69,22 @@ echo "==> Retrieving GitHub token from pass..."
 GITHUB_TOKEN=$(pass show "$PASS_ENTRY")
 
 # Check if already logged in as the correct user
-if gh auth status &> /dev/null; then
-    LOGGED_USER=$(gh api user --jq '.login' 2>/dev/null || echo "")
-    if [[ "$LOGGED_USER" == "$GITHUB_USER" ]]; then
-        echo "==> Already logged in as $GITHUB_USER"
-        exit 0
-    else
-        echo "==> Logged in as '$LOGGED_USER', logging out..."
-        gh auth logout --hostname github.com 2>/dev/null || true
-    fi
+ACTIVE_USER=$(gh api user --jq '.login' 2>/dev/null || echo "")
+
+if [[ "$ACTIVE_USER" == "$GITHUB_USER" ]]; then
+    echo "==> Already logged in as $GITHUB_USER"
+    exit 0
 fi
 
+# Check if carlo9890 is already authenticated (but not active)
+if gh auth status --hostname github.com 2>&1 | grep -q "$GITHUB_USER"; then
+    echo "==> Switching active user to $GITHUB_USER..."
+    gh auth switch --user "$GITHUB_USER"
+    echo "==> Switched to $GITHUB_USER"
+    exit 0
+fi
+
+# Need to login with token
 echo "==> Logging in to GitHub as $GITHUB_USER..."
 echo "$GITHUB_TOKEN" | gh auth login --with-token
 

@@ -8,6 +8,7 @@ set -euo pipefail
 # 3. setup.sh  - Clone private setup repo and run its install.sh
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INSTALL_DIR="$SCRIPT_DIR/install"
 
 echo "=========================================="
 echo "  Bootstrap Installation Script"
@@ -16,17 +17,17 @@ echo ""
 
 # Step 1: Initialize system with base packages
 echo "==> Step 1/3: Initializing system..."
-bash "$SCRIPT_DIR/init.sh"
+bash "$INSTALL_DIR/init.sh"
 echo ""
 
 # Step 2: Login to GitHub
 echo "==> Step 2/3: Authenticating with GitHub..."
-bash "$SCRIPT_DIR/login.sh"
+bash "$INSTALL_DIR/login.sh"
 echo ""
 
 # Step 3: Run setup (clone repo and run its install.sh)
 echo "==> Step 3/3: Running setup..."
-bash "$SCRIPT_DIR/setup.sh"
+bash "$INSTALL_DIR/setup.sh"
 echo ""
 
 echo "=========================================="

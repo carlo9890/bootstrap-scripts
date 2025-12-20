@@ -46,31 +46,26 @@ is_remote() {
     [[ "$1" == *":"* ]]
 }
 
-# Check if file exists at destination
-file_exists() {
-    local dest="$1"
-    local file="$2"
-    
-    if is_remote "$dest"; then
-        local host="${dest%%:*}"
-        local path="${dest#*:}"
-        ssh "$host" "test -f '$path/$file'" 2>/dev/null
-    else
-        test -f "$dest/$file"
-    fi
-}
-
 # Check if any export files already exist
 check_existing_files() {
     local dest="$1"
     local files_exist=false
     
-    for file in "${KEY_PREFIX}-private.asc" "${KEY_PREFIX}-public.asc" "${KEY_PREFIX}-ownertrust.txt"; do
-        if file_exists "$dest" "$file"; then
+    if is_remote "$dest"; then
+        # Single SSH connection to check all files
+        local host="${dest%%:*}"
+        local path="${dest#*:}"
+        if ssh "$host" "test -f '$path/${KEY_PREFIX}-private.asc' || test -f '$path/${KEY_PREFIX}-public.asc' || test -f '$path/${KEY_PREFIX}-ownertrust.txt'" 2>/dev/null; then
             files_exist=true
-            break
         fi
-    done
+    else
+        for file in "${KEY_PREFIX}-private.asc" "${KEY_PREFIX}-public.asc" "${KEY_PREFIX}-ownertrust.txt"; do
+            if test -f "$dest/$file"; then
+                files_exist=true
+                break
+            fi
+        done
+    fi
     
     if $files_exist; then
         echo "WARNING: Export files already exist at destination."

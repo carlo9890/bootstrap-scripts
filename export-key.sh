@@ -2,26 +2,27 @@
 set -euo pipefail
 
 # Export GPG master key for backup
-# Exports private key, public key, and ownertrust to USB or remote location
+# Exports private key, public key, and ownertrust as a single tar.gz archive
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/.env"
 
-KEY_PREFIX="master-key"
+ARCHIVE_NAME="gpg-key-backup.tar.gz"
 
 usage() {
     echo "Usage: $0 <destination>"
     echo ""
-    echo "Export GPG master key to a local or remote destination."
+    echo "Export GPG master key as a tar.gz archive to a local or remote destination."
     echo ""
     echo "Examples:"
     echo "    $0 /mnt/usb                       # Export to USB stick"
     echo "    $0 user@server:/path/to/backup    # Export to remote server via SSH"
     echo ""
-    echo "Files exported:"
-    echo "    ${KEY_PREFIX}-private.asc      - Private key (encrypted)"
-    echo "    ${KEY_PREFIX}-public.asc       - Public key"
-    echo "    ${KEY_PREFIX}-ownertrust.txt   - Trust settings"
+    echo "Creates:"
+    echo "    ${ARCHIVE_NAME} - Archive containing:"
+    echo "        - private.asc      - Private key (encrypted)"
+    echo "        - public.asc       - Public key"
+    echo "        - ownertrust.txt   - Trust settings"
 }
 
 # Check if destination is provided
@@ -46,30 +47,26 @@ is_remote() {
     [[ "$1" == *":"* ]]
 }
 
-# Check if any export files already exist
-check_existing_files() {
+# Check if archive already exists
+check_existing_archive() {
     local dest="$1"
-    local files_exist=false
+    local exists=false
     
     if is_remote "$dest"; then
-        # Single SSH connection to check all files
         local host="${dest%%:*}"
         local path="${dest#*:}"
-        if ssh "$host" "test -f '$path/${KEY_PREFIX}-private.asc' || test -f '$path/${KEY_PREFIX}-public.asc' || test -f '$path/${KEY_PREFIX}-ownertrust.txt'" 2>/dev/null; then
-            files_exist=true
+        if ssh "$host" "test -f '$path/${ARCHIVE_NAME}'" 2>/dev/null; then
+            exists=true
         fi
     else
-        for file in "${KEY_PREFIX}-private.asc" "${KEY_PREFIX}-public.asc" "${KEY_PREFIX}-ownertrust.txt"; do
-            if test -f "$dest/$file"; then
-                files_exist=true
-                break
-            fi
-        done
+        if test -f "$dest/${ARCHIVE_NAME}"; then
+            exists=true
+        fi
     fi
     
-    if $files_exist; then
-        echo "WARNING: Export files already exist at destination."
-        read -p "Override existing files? [y/N] " -n 1 -r
+    if $exists; then
+        echo "WARNING: Archive already exists at destination."
+        read -p "Override existing archive? [y/N] " -n 1 -r
         echo ""
         if [[ ! $REPLY =~ ^[Yy]$ ]]; then
             echo "Aborted."
@@ -78,53 +75,47 @@ check_existing_files() {
     fi
 }
 
-# Copy files to destination
+# Copy archive to destination
 copy_to_dest() {
-    local src_dir="$1"
+    local archive="$1"
     local dest="$2"
     
     if is_remote "$dest"; then
-        scp "$src_dir/${KEY_PREFIX}-private.asc" \
-            "$src_dir/${KEY_PREFIX}-public.asc" \
-            "$src_dir/${KEY_PREFIX}-ownertrust.txt" \
-            "$dest/"
+        scp "$archive" "$dest/"
     else
         mkdir -p "$dest"
-        cp "$src_dir/${KEY_PREFIX}-private.asc" \
-           "$src_dir/${KEY_PREFIX}-public.asc" \
-           "$src_dir/${KEY_PREFIX}-ownertrust.txt" \
-           "$dest/"
+        cp "$archive" "$dest/"
     fi
 }
 
 echo "==> Exporting GPG key: $GPG_KEY_ID"
 
-# Check for existing files
-check_existing_files "$DEST"
+# Check for existing archive
+check_existing_archive "$DEST"
 
 # Create temp directory
 TMP_DIR=$(mktemp -d)
 trap "rm -rf $TMP_DIR" EXIT
 
 echo "==> Exporting private key..."
-gpg --armor --export-secret-keys "$GPG_KEY_ID" > "$TMP_DIR/${KEY_PREFIX}-private.asc"
+gpg --armor --export-secret-keys "$GPG_KEY_ID" > "$TMP_DIR/private.asc"
 
 echo "==> Exporting public key..."
-gpg --armor --export "$GPG_KEY_ID" > "$TMP_DIR/${KEY_PREFIX}-public.asc"
+gpg --armor --export "$GPG_KEY_ID" > "$TMP_DIR/public.asc"
 
 echo "==> Exporting ownertrust..."
-gpg --export-ownertrust | grep "$GPG_KEY_ID" > "$TMP_DIR/${KEY_PREFIX}-ownertrust.txt" || true
+gpg --export-ownertrust | grep "$GPG_KEY_ID" > "$TMP_DIR/ownertrust.txt" || true
+
+echo "==> Creating archive..."
+tar -czf "$TMP_DIR/${ARCHIVE_NAME}" -C "$TMP_DIR" private.asc public.asc ownertrust.txt
 
 echo "==> Copying to destination: $DEST"
-copy_to_dest "$TMP_DIR" "$DEST"
+copy_to_dest "$TMP_DIR/${ARCHIVE_NAME}" "$DEST"
 
 echo ""
 echo "==> Export completed successfully!"
 echo ""
-echo "Files exported to $DEST:"
-echo "    ${KEY_PREFIX}-private.asc      - Private key (encrypted with passphrase)"
-echo "    ${KEY_PREFIX}-public.asc       - Public key"
-echo "    ${KEY_PREFIX}-ownertrust.txt   - Trust settings"
+echo "Archive exported to: $DEST/${ARCHIVE_NAME}"
 echo ""
 echo "To import on another machine, run:"
-echo "    ./import-key.sh $DEST"
+echo "    ./import-key.sh $DEST/${ARCHIVE_NAME}"

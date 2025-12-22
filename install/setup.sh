@@ -31,13 +31,17 @@ fi
 
 echo "==> Logged in as $EXPECTED_USER"
 
+# Configure git to use gh for authentication
+echo "==> Configuring git to use GitHub CLI for authentication..."
+gh auth setup-git
+
 # Clone or update the setup repository
 if [[ -d "$SETUP_DIR" ]]; then
     echo "==> Setup directory exists, pulling latest changes..."
     git -C "$SETUP_DIR" pull
 else
     echo "==> Cloning setup repository..."
-    git clone "$SETUP_REPO" "$SETUP_DIR"
+    gh repo clone "$EXPECTED_USER/setup" "$SETUP_DIR"
 fi
 
 echo "==> Setup repository ready at $SETUP_DIR"

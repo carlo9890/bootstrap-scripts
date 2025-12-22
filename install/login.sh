@@ -68,6 +68,28 @@ fi
 echo "==> Retrieving GitHub token from pass..."
 GITHUB_TOKEN=$(pass show "$PASS_ENTRY")
 
+# Validate token before attempting login
+echo "==> Validating GitHub token..."
+TOKEN_USER=$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/user | grep -Po '"login":\s*"\K[^"]+' || echo "")
+
+if [[ -z "$TOKEN_USER" ]]; then
+    echo "ERROR: Invalid or expired GitHub token."
+    echo ""
+    echo "Please generate a new token at: https://github.com/settings/tokens"
+    echo "Required scopes: repo, read:org, workflow"
+    echo ""
+    echo "Then update the pass entry:"
+    echo "    pass edit $PASS_ENTRY"
+    exit 1
+fi
+
+if [[ "$TOKEN_USER" != "$GITHUB_USER" ]]; then
+    echo "ERROR: Token belongs to '$TOKEN_USER', expected '$GITHUB_USER'"
+    exit 1
+fi
+
+echo "    Token is valid for user: $TOKEN_USER"
+
 # Check if already logged in as the correct user
 ACTIVE_USER=$(gh api user --jq '.login' 2>/dev/null || echo "")
 

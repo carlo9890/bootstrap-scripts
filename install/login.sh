@@ -83,12 +83,15 @@ if [[ -z "$TOKEN_USER" ]]; then
     echo "Required scopes: repo, read:org, workflow"
     echo ""
     echo "Then update the pass entry:"
-    echo "    pass edit $PASS_ENTRY"
+    echo "    ./pass.sh insert -f $PASS_ENTRY"
     exit 1
 fi
 
 if [[ "$TOKEN_USER" != "$GITHUB_USER" ]]; then
     echo "ERROR: Token belongs to '$TOKEN_USER', expected '$GITHUB_USER'"
+    echo ""
+    echo "Update the pass entry with a token for the correct user:"
+    echo "    ./pass.sh insert -f $PASS_ENTRY"
     exit 1
 fi
 

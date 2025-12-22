@@ -9,6 +9,7 @@ sudo dnf check-update || true
 
 echo "==> Installing base packages..."
 sudo dnf install -y \
+    curl \
     git \
     openssh-server \
     gh \
@@ -27,6 +28,7 @@ else
 fi
 
 echo "==> Done! Installed packages:"
+echo "    - curl"
 echo "    - git"
 echo "    - openssh-server"
 echo "    - gh"

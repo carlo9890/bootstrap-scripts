@@ -9,6 +9,7 @@ sudo pacman -Sy
 
 echo "==> Installing base packages..."
 sudo pacman -S --noconfirm --needed \
+    curl \
     git \
     openssh \
     github-cli \
@@ -36,6 +37,7 @@ else
 fi
 
 echo "==> Done! Installed packages:"
+echo "    - curl"
 echo "    - git"
 echo "    - openssh"
 echo "    - github-cli"

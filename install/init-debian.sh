@@ -9,6 +9,7 @@ sudo apt-get update
 
 echo "==> Installing base packages..."
 sudo apt-get install -y \
+    curl \
     git \
     openssh-server \
     pass \
@@ -42,6 +43,7 @@ else
 fi
 
 echo "==> Done! Installed packages:"
+echo "    - curl"
 echo "    - git"
 echo "    - openssh-server"
 echo "    - pass"

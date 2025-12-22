@@ -57,16 +57,26 @@ if [[ ! -d "$PASSWORD_STORE_DIR" ]]; then
     exit 1
 fi
 
-# Check if the GitHub password entry exists
-if ! pass show "$PASS_ENTRY" &> /dev/null; then
+# Check if the GitHub password entry exists and can be decrypted
+PASS_OUTPUT=$(pass show "$PASS_ENTRY" 2>&1) || {
     echo "ERROR: Password entry '$PASS_ENTRY' not found in pass."
     echo "Available entries:"
     pass list
+    echo ""
+    echo "Debug info:"
+    echo "  PASSWORD_STORE_DIR=$PASSWORD_STORE_DIR"
+    echo "  Expected file: $PASSWORD_STORE_DIR/$PASS_ENTRY.gpg"
+    if [[ -f "$PASSWORD_STORE_DIR/$PASS_ENTRY.gpg" ]]; then
+        echo "  File exists: yes"
+        echo "  GPG error output: $PASS_OUTPUT"
+    else
+        echo "  File exists: no"
+    fi
     exit 1
-fi
+}
 
 echo "==> Retrieving GitHub token from pass..."
-GITHUB_TOKEN=$(pass show "$PASS_ENTRY")
+GITHUB_TOKEN="$PASS_OUTPUT"
 
 # Validate token before attempting login
 echo "==> Validating GitHub token..."

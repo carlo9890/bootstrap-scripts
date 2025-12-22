@@ -70,10 +70,14 @@ GITHUB_TOKEN=$(pass show "$PASS_ENTRY")
 
 # Validate token before attempting login
 echo "==> Validating GitHub token..."
-TOKEN_USER=$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/user | grep -Po '"login":\s*"\K[^"]+' || echo "")
+API_RESPONSE=$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/user)
+TOKEN_USER=$(echo "$API_RESPONSE" | sed -n 's/.*"login"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
 
 if [[ -z "$TOKEN_USER" ]]; then
     echo "ERROR: Invalid or expired GitHub token."
+    echo ""
+    echo "GitHub API response:"
+    echo "$API_RESPONSE"
     echo ""
     echo "Please generate a new token at: https://github.com/settings/tokens"
     echo "Required scopes: repo, read:org, workflow"

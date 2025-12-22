@@ -6,6 +6,7 @@ set -euo pipefail
 
 echo "==> Updating package lists..."
 sudo dnf check-update || true
+echo ""
 
 echo "==> Installing base packages..."
 sudo dnf install -y \
@@ -21,7 +22,12 @@ if command -v google-chrome-stable &> /dev/null; then
 else
     echo "==> Adding Google Chrome repository..."
     sudo dnf install -y fedora-workstation-repositories
-    sudo dnf config-manager --set-enabled google-chrome
+    # DNF5 (Fedora 41+) uses different syntax than DNF4
+    if dnf config-manager setopt --help &> /dev/null; then
+        sudo dnf config-manager setopt google-chrome.enabled=1
+    else
+        sudo dnf config-manager --set-enabled google-chrome
+    fi
 
     echo "==> Installing Google Chrome..."
     sudo dnf install -y google-chrome-stable

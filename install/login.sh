@@ -40,14 +40,17 @@ fi
 
 # Check if the required GPG key is available
 if ! gpg --list-secret-keys "$GPG_KEY_ID" &> /dev/null; then
-    echo "ERROR: Required GPG key not found: $GPG_KEY_ID"
+    echo "==> GPG key not found, running import-key.sh..."
+    echo "    Make sure your key archive is in one of the default locations:"
+    echo "    - A mounted USB stick (/media, /run/media, /mnt)"
+    echo "    - Your Downloads folder (~/Downloads)"
     echo ""
-    echo "Please import the GPG private key first using the import-key.sh script:"
-    echo "    ./import-key.sh /mnt/usb              # From USB stick"
-    echo "    ./import-key.sh user@server:/path     # From remote server"
-    echo ""
-    echo "Available secret keys:"
-    gpg --list-secret-keys --keyid-format LONG 2>/dev/null || echo "    (none)"
+    bash "$SCRIPT_DIR/../import-key.sh"
+fi
+
+# Verify key is now available after import attempt
+if ! gpg --list-secret-keys "$GPG_KEY_ID" &> /dev/null; then
+    echo "ERROR: GPG key still not available after import attempt."
     exit 1
 fi
 

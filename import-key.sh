@@ -8,11 +8,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/.env"
 
 usage() {
-    echo "Usage: $0 <archive>"
+    echo "Usage: $0 [archive]"
     echo ""
     echo "Import GPG master key from a tar.gz archive (local or remote)."
+    echo "If no archive is provided, auto-detection will search mounted USB devices"
+    echo "and the Downloads folder."
     echo ""
     echo "Examples:"
+    echo "    $0                                                        # Auto-detect archive"
     echo "    $0 /mnt/usb/gpg-key-backup.tar.gz                       # Import from USB stick"
     echo "    $0 user@server:/path/to/gpg-key-backup.tar.gz           # Import from remote server via SSH"
     echo ""
@@ -22,13 +25,59 @@ usage() {
     echo "    - ownertrust.txt   - Trust settings"
 }
 
-# Check if source is provided
-if [[ $# -lt 1 ]]; then
-    usage
-    exit 1
-fi
+# Auto-detect archive in mounted USB devices and Downloads folder
+autodetect_archive() {
+    local candidates=()
 
-SRC="$1"
+    # Search mounted USB/removable devices (common mount points)
+    local usb_search_dirs=(/media /run/media /mnt)
+    for base in "${usb_search_dirs[@]}"; do
+        if [[ -d "$base" ]]; then
+            while IFS= read -r -d '' f; do
+                candidates+=("$f")
+            done < <(find "$base" -maxdepth 4 -name "*.tar.gz" -print0 2>/dev/null)
+        fi
+    done
+
+    # Search Downloads folder
+    local downloads_dir="$HOME/Downloads"
+    if [[ -d "$downloads_dir" ]]; then
+        while IFS= read -r -d '' f; do
+            candidates+=("$f")
+        done < <(find "$downloads_dir" -maxdepth 2 -name "*.tar.gz" -print0 2>/dev/null)
+    fi
+
+    if [[ ${#candidates[@]} -eq 0 ]]; then
+        echo ""
+        echo "ERROR: No GPG key archive found."
+        echo ""
+        echo "To continue, do one of the following:"
+        echo "  - Plug in your master key USB stick"
+        echo "  - Download the encrypted recovery zip using Gmail"
+        echo "    (search for 'recovery' and unpack it in the Downloads folder)"
+        echo ""
+        exit 1
+    fi
+
+    if [[ ${#candidates[@]} -eq 1 ]]; then
+        echo "${candidates[0]}"
+        return
+    fi
+
+    # Multiple candidates found — pick the most recently modified one
+    local best
+    best=$(printf '%s\n' "${candidates[@]}" | xargs ls -t 2>/dev/null | head -n1)
+    echo "$best"
+}
+
+# Determine source
+if [[ $# -lt 1 ]]; then
+    echo "==> No archive specified, searching for GPG key archive..."
+    SRC="$(autodetect_archive)"
+    echo "==> Found: $SRC"
+else
+    SRC="$1"
+fi
 
 # Determine if source is remote (contains : but not Windows drive letter)
 is_remote() {

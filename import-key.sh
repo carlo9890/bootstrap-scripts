@@ -48,14 +48,14 @@ autodetect_archive() {
     fi
 
     if [[ ${#candidates[@]} -eq 0 ]]; then
-        echo ""
-        echo "ERROR: No GPG key archive found."
-        echo ""
-        echo "To continue, do one of the following:"
-        echo "  - Plug in your master key USB stick"
-        echo "  - Download the encrypted recovery zip using Gmail"
-        echo "    (search for 'recovery' and unpack it in the Downloads folder)"
-        echo ""
+        echo "" >&2
+        echo "ERROR: No GPG key archive found." >&2
+        echo "" >&2
+        echo "To continue, do one of the following:" >&2
+        echo "  - Plug in your master key USB stick" >&2
+        echo "  - Download the encrypted recovery zip using Gmail" >&2
+        echo "    (search for 'recovery' and unpack it in the Downloads folder)" >&2
+        echo "" >&2
         exit 1
     fi
 
